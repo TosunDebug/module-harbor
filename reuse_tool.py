@@ -14,6 +14,7 @@ import sys
 import unicodedata
 
 
+VERSION = "0.1.0-alpha.2"
 MARKER = "reuse-project.json"
 MANIFEST = "reuse-module.json"
 INDEX = "revision.json"
@@ -359,9 +360,7 @@ def archive_module(archive, module):
     return named_child(archive, module)
 
 
-def archived(archive, module, revision, profile):
-    text_value(revision, REVISION, "revision")
-    folder = directory(named_child(directory(archive_module(archive, module)), revision))
+def archive_index(folder, module, revision, profile):
     try:
         reject({path.name for path in folder.iterdir()} != {INDEX, "files"}, "unexpected archive entries")
         index = read_json(folder / INDEX)
@@ -369,16 +368,73 @@ def archived(archive, module, revision, profile):
         if profile == "local":
             keys.add("profile")
         fields(index, keys, "archive index")
+        reject(type(index["schema"]) is not int or index["schema"] != 1
+               or index.get("profile", "synthetic") != profile, "archive format or profile differs")
         reject(sha256(json_bytes(index)) != revision, "archive index hash differs")
         manifest = manifest_data(index["manifest"], profile)
         reject(manifest["module"] != module, "archive module differs")
+        roles = {entry["path"]: entry["role"] for entry in manifest["files"]}
+        inventory = index["inventory"]
+        fields(inventory, roles.keys(), "archive inventory")
+        for path, role in roles.items():
+            entry = inventory[path]
+            fields(entry, {"role", "bytes", "sha256"}, "archive file")
+            reject(entry["role"] != role or type(entry["bytes"]) is not int
+                   or not 0 <= entry["bytes"] <= MAX_FILE, "invalid archive file")
+            text_value(entry["sha256"], REVISION, "archive file hash")
+        reject(sum(entry["bytes"] for entry in inventory.values()) > MAX_TOTAL, "module exceeds size limit")
         payload = directory(folder / "files")
+    except (ReuseError, OSError) as error:
+        raise ReuseError(f"archive contents failed verification: {error_reason(error)}") from error
+    return manifest, payload
+
+
+def archived(archive, module, revision, profile):
+    text_value(revision, REVISION, "revision")
+    folder = directory(named_child(directory(archive_module(archive, module)), revision))
+    manifest, payload = archive_index(folder, module, revision, profile)
+    try:
         verify_tree(payload, (entry["path"] for entry in manifest["files"]))
         snapshot = read_snapshot(payload, manifest, profile)
         reject(snapshot.revision != revision, "archive payload hashes differ")
     except (ReuseError, OSError) as error:
         raise ReuseError(f"archive contents failed verification: {error_reason(error)}") from error
     return snapshot
+
+
+def catalog_entries(parent, pattern):
+    entries = {}
+    for path in parent.iterdir():
+        name = path.name.casefold()
+        if pattern.fullmatch(name) is None:
+            continue
+        reject(name in entries, "portable name collision")
+        entries[name] = path
+    return [path for name, path in sorted(entries.items()) if name == path.name]
+
+
+def catalog(args):
+    archive = root_path(args.archive)
+    require_role(archive, "archive", args.profile)
+    if args.module is None:
+        modules = catalog_entries(archive, MODULE_NAME)
+    else:
+        modules = [directory(archive_module(archive, args.module))]
+    entries = []
+    for folder in modules:
+        name = folder.name
+        if name in BLOCKED or DEVICE.fullmatch(name):
+            continue
+        info = stat_checked(folder)
+        if info is None or not stat.S_ISDIR(info.st_mode):
+            continue
+        revisions = []
+        for version in catalog_entries(folder, REVISION):
+            archive_index(directory(version), name, version.name, args.profile)
+            revisions.append(version.name)
+        if revisions:
+            entries.append({"module": name, "revisions": revisions})
+    return {"modules": entries}
 
 
 @contextmanager
@@ -568,6 +624,7 @@ def install(args):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="module-harbor", description=__doc__)
+    parser.add_argument("--version", action="version", version=VERSION)
     commands = parser.add_subparsers(dest="command", required=True)
     initialize = commands.add_parser("init", help="create a new root in the selected profile")
     initialize.add_argument("role", choices=("source", "archive", "target"))
@@ -578,6 +635,9 @@ def main(argv=None):
     capture.add_argument("--module", help="match the exact module name in the manifest")
     capture.add_argument("--preview", action="store_true", help="compute revision without writing")
     capture.add_argument("--expected-revision", metavar="SHA256", help="reject if the reviewed source changed")
+    listing = commands.add_parser("list", help="list archived modules and indexed revisions")
+    listing.add_argument("archive")
+    listing.add_argument("module", nargs="?", help="only list this exact module name")
     compare = commands.add_parser("diff", help="compare two verified archive revisions")
     for name in ("archive", "module", "before", "after"):
         compare.add_argument(name)
@@ -587,9 +647,9 @@ def main(argv=None):
     deploy.add_argument("--apply", action="store_true", help="apply the plan if the target is clean")
     deploy.add_argument("--expected-current", metavar="SHA256|empty",
                         help="require the target revision seen in the preview")
-    for command in (initialize, capture, compare, deploy):
+    for command in (initialize, capture, listing, compare, deploy):
         command.add_argument("--profile", choices=PROFILES, default="synthetic")
-    handler = {"init": init, "snapshot": snapshot, "diff": diff, "install": install}
+    handler = {"init": init, "snapshot": snapshot, "list": catalog, "diff": diff, "install": install}
     args = parser.parse_args(argv)
     try:
         report = handler[args.command](args)

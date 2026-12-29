@@ -6,7 +6,7 @@
 
 Açıkça seçtiğiniz kaynak dosyalarını, testlerini ve lisans metnini doğrulanabilir bir yerel sürümde toplayın. Modülün kaynağını ve beyan edilen bağımlılıklarını kaydedin. Sürümü ayrı bir çalışma alanına kurmadan önce değişiklikleri önizleyin. Hedefteki yerel düzenlemeleri koruyun ve hedef temizken doğrulanmış bir önceki sürüme dönün.
 
-Module Harbor, Python 3.12 ve standart kütüphaneyle çalışır. Varsayılan `synthetic` profil örnekler içindir. Yeniden kullanım yetkiniz olan belirli dosyaları ayrı bir alanda kendiniz hazırlamak için `--profile local` seçin. Her iki profil yerel dosya işlemlerini kullanır ve seçtiğiniz kodu ve testleri veri olarak işler.
+Module Harbor, Python 3.12 ve standart kütüphaneyle çalışır. Bu kaynak `0.1.0-alpha.2` adayıdır. Varsayılan `synthetic` profil örnekler içindir. Yeniden kullanım yetkiniz olan belirli dosyaları ayrı bir alanda kendiniz hazırlamak için `--profile local` seçin. Her iki profil yerel dosya işlemlerini kullanır ve seçtiğiniz kodu ve testleri veri olarak işler.
 
 ## Sentetik örneği deneyin
 
@@ -72,6 +72,17 @@ py -3.12 -B reuse_tool.py install $archive labels $first.revision $target --prof
 
 Her yazma komutundan önce ilgili önizlemeyi inceleyin. Hedef dosyalar `consumer/modules/labels` altında kalır. İlk kurulum önizlemesinde `current_revision: null` görünür. Uygulamada bu durum için `empty` kullanılır. Güncelleme veya geri dönüş için o önizlemenin bildirdiği mevcut sürümü kullanın.
 
+## Kayıtlı modül veya sürümü bulun
+
+Daha sonra `diff` veya `install` komutunda kullanacağınız tam sürüm kimliklerini yerel örneğin arşivinden bulun. İlk komut bütün arşivlenmiş modülleri gösterir. İkincisi `labels` modülünü seçer.
+
+```powershell
+py -3.12 -B reuse_tool.py list $archive --profile local
+py -3.12 -B reuse_tool.py list $archive labels --profile local
+```
+
+Katalog `modules` içinde `module` adlarını ve `revisions` dizilerini döndürür. Adlar ve sürüm kimlikleri sözlük sırasındadır. SHA-256 kimlikleri içeriği gösterir ve kayıt zamanıyla sıralanmaz. Komut arşiv indeksini okur, hash’ini ve dizin yapısını doğrular. `diff` veya `install` ayrıca arşivdeki dosya içeriklerini doğrular. Arşivin mevcut profilini kullanın.
+
 ## Komutlar
 
 | Komut | Davranış |
@@ -79,6 +90,7 @@ Her yazma komutundan önce ilgili önizlemeyi inceleyin. Hedef dosyalar `consume
 | `init {source,target,archive} ROOT [--profile local]` | Rol işaretiyle yeni dizin açar. Üst dizin önceden var olmalıdır. Yerel kaynakta boş bir `inbox/` oluşturur. |
 | `snapshot SOURCE ARCHIVE --preview` | Manifesti, hesaplanan sürümü ve SHA-256 envanterini gösterir. Dizin veya dosya oluşturmaz. |
 | `snapshot SOURCE ARCHIVE [--expected-revision REVISION]` | Sürümü bir kez kaydeder. Beklenen sürüm verildiğinde önizleme sonrası kaynak değişmişse arşive yazmadan durur. |
+| `list ARCHIVE [MODULE]` | Arşiv indeksindeki modül sürümlerini yerelde listeler. İsteğe bağlı tam modül adı sonucu daraltır. |
 | `diff ARCHIVE MODULE FROM TO` | İki sürümü doğrular. Eklenen, kaldırılan ve değişen yolları önceki ve yeni hash’ler ve üst veriyle gösterir. |
 | `install ARCHIVE MODULE REVISION TARGET [--apply]` | Varsayılan işlem önizlemedir. `--apply` yalnız temiz hedefte seçilen arşiv sürümünü kurar. |
 
