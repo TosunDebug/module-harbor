@@ -104,7 +104,7 @@ def main(source, archive, profile="synthetic", module=None):
             form = isinstance(elicitation, dict) and (not elicitation or isinstance(elicitation.get("form"), dict))
             initialized = True
             answer(request_id, {"protocolVersion": "2025-11-25", "capabilities": {"tools": {}},
-                                "serverInfo": {"name": "module-harbor", "version": "0.1.0-alpha.1"}})
+                                "serverInfo": {"name": "module-harbor", "version": "0.1.0-alpha.2"}})
         elif method == "tools/list" and request_id is not None and initialized:
             answer(request_id, {"tools": [{"name": "propose", "description": "Request explicit user approval of the preconfigured module snapshot.",
                    "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False}}]})

@@ -6,7 +6,7 @@
 
 Bundle explicitly selected source files, their tests and license text in a verified local snapshot. Record where the module came from and which dependencies it declares. Preview changes before installing a revision into a separate workspace, preserve local edits, and go back to a verified earlier revision when the target is clean.
 
-Module Harbor uses Python 3.12 and its standard library. The default `synthetic` profile is for examples. Choose `--profile local` when you have permission to reuse specific files and want to prepare them yourself in an isolated inbox. Both profiles use local file operations and treat selected code and tests as data.
+Module Harbor uses Python 3.12 and its standard library. This source is the `0.1.0-alpha.2` candidate. The default `synthetic` profile is for examples. Choose `--profile local` when you have permission to reuse specific files and want to prepare them yourself in an isolated inbox. Both profiles use local file operations and treat selected code and tests as data.
 
 ## Try the synthetic example
 
@@ -72,6 +72,17 @@ py -3.12 -B reuse_tool.py install $archive labels $first.revision $target --prof
 
 Review the preview before running each write command. Target paths remain inside `consumer/modules/labels`. A first install preview has `current_revision: null`, represented by `empty` when applying. An update or rollback uses the current revision reported in its preview.
 
+## Find a saved module or revision
+
+Use the archive from the local example to find the full revision IDs for later `diff` or `install` commands. The first command lists every archived module, and the second selects `labels`.
+
+```powershell
+py -3.12 -B reuse_tool.py list $archive --profile local
+py -3.12 -B reuse_tool.py list $archive labels --profile local
+```
+
+The catalog returns `modules` with `module` names and arrays of `revisions`. Names and revision IDs are sorted lexicographically. SHA-256 IDs convey content identity, so their order is unrelated to when you saved them. The command reads the archive index and verifies its hash and layout. A later `diff` or `install` verifies the payload files. Use the archive's existing profile.
+
 ## Commands
 
 | Command | Behavior |
@@ -79,6 +90,7 @@ Review the preview before running each write command. Target paths remain inside
 | `init {source,target,archive} ROOT [--profile local]` | Creates a fresh directory with its role marker. Its parent must exist. A local source receives an empty `inbox/`. |
 | `snapshot SOURCE ARCHIVE --preview` | Reports the manifest, projected revision and SHA-256 inventory. Creates no directories or files. |
 | `snapshot SOURCE ARCHIVE [--expected-revision REVISION]` | Saves a version once. With an expected revision, changes since preview cause a refusal before any archive write. |
+| `list ARCHIVE [MODULE]` | Lists indexed module revisions locally. The optional exact module name narrows the result. |
 | `diff ARCHIVE MODULE FROM TO` | Reports added, removed and changed paths with before/after hashes and metadata. It verifies both revisions. |
 | `install ARCHIVE MODULE REVISION TARGET [--apply]` | Reports a dry run by default. With `--apply`, installs or selects an existing archived revision only on a clean target. |
 

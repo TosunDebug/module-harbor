@@ -78,6 +78,43 @@ class ReuseToolTest(unittest.TestCase):
     def installed(self):
         return self.target / "modules" / MODULE
 
+    def test_catalog_lists_modules_and_sorted_revisions_without_a_source_or_target(self):
+        self.assertEqual({"modules": []}, self.run_cli("list", self.archive))
+        first = self.snapshot()["revision"]
+        self.write_fixture(CODE, b"VALUE = 2\n")
+        second = self.snapshot()["revision"]
+        self.manifest["module"] = "another"
+        self.write_manifest()
+        another = self.snapshot()["revision"]
+        expected = [{"module": "another", "revisions": [another]},
+                    {"module": MODULE, "revisions": sorted([first, second])}]
+        self.assertEqual({"modules": expected}, self.run_cli("list", self.archive))
+        self.assertEqual({"modules": expected[1:]}, self.run_cli("list", self.archive, MODULE))
+        self.assertFalse((self.target / "modules").exists())
+        self.assertFalse((self.archive / ".reuse-transaction").exists())
+        self.run_cli("list", self.source, error="opt-in")
+        self.run_cli("list", self.archive, "../escape", error="invalid module")
+
+    def test_catalog_checks_index_and_leaves_payload_verification_to_install(self):
+        revision = self.snapshot()["revision"]
+        folder = self.archive / MODULE / revision
+        (folder / "files" / CODE).write_bytes(b"Corrupted synthetic payload.\n")
+        summary = self.run_cli("list", self.archive, MODULE)
+        self.assertEqual([revision], summary["modules"][0]["revisions"])
+        self.install(revision, "--apply", error="archive payload hashes differ")
+        (folder / "revision.json").write_bytes(b"{}\n")
+        self.run_cli("list", self.archive, error="archive contents failed verification")
+
+    def test_catalog_refuses_hardlinked_archive_index(self):
+        revision = self.snapshot()["revision"]
+        index = self.archive / MODULE / revision / "revision.json"
+        other = self.base / "outside-index.json"
+        index.rename(other)
+        os.link(other, index)
+        original = other.read_bytes()
+        self.run_cli("list", self.archive, error="hard link")
+        self.assertEqual(original, other.read_bytes())
+
     def test_manifest_snapshot_idempotency_and_install(self):
         self.write_fixture("unselected.txt", b"Do not copy this synthetic file.\n")
         first = self.snapshot()
@@ -372,6 +409,9 @@ class LocalProfileTest(unittest.TestCase):
         self.run_cli("snapshot", self.source, self.archive, "--profile", "local",
                      "--module", MODULE, error="requires --expected-revision")
         self.assertTrue(self.commit_snapshot(first)["created"])
+        self.run_cli("list", self.archive, error="opt-in")
+        self.assertEqual({"modules": [{"module": MODULE, "revisions": [first]}]},
+                         self.run_cli("list", self.archive, MODULE, "--profile", "local"))
         self.assertFalse(self.commit_snapshot(first)["created"])
         self.assertIsNone(self.install(first)["current_revision"])
         self.assertFalse((self.target / "modules").exists())
