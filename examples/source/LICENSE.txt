@@ -1,0 +1,3 @@
+LicenseRef-Synthetic
+
+This text is synthetic license metadata for the bundled demonstration fixture.
