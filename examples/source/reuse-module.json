@@ -1,0 +1,11 @@
+{
+  "module": "labels",
+  "origin": "synthetic-labels-example",
+  "license": "LicenseRef-Synthetic",
+  "dependencies": [],
+  "files": [
+    {"path": "src/labels.py", "role": "module"},
+    {"path": "tests/test_labels.py", "role": "test"},
+    {"path": "LICENSE.txt", "role": "license"}
+  ]
+}
