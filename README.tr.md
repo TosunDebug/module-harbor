@@ -114,3 +114,7 @@ Kurulum `TARGET/modules/MODULE` dizinini yönetir. Kurulum kaydı o anda kurulu 
 - SHA-256 seçilen sürümle tutarlılığı denetler. Prototip operatör denetimindeki yerel dizinleri varsayar. Kaynak güvenilirliğini, lisans geçerliliğini, eşzamanlı kötü niyetli yerel değişikliklere karşı korumayı veya fiziksel depolama dayanıklılığını kanıtlamaz. İkili arşiv, bağımlılık kurulumu, otomatik proje entegrasyonu ve otomatik birleştirme prototip kapsamı dışındadır.
 
 Yerel çekirdek testlerini `py -3.12 -B -m unittest -v test_reuse_tool` ile çalıştırın.
+
+## Ücretli tamamlayıcı
+
+[Module Review](https://tools.webboss.com.tr/tr/tools/module-review) bu projeden ayrı, ücretli bir üründür. İki kilit dosyasını karşılaştır. Yeni paketi, kurulum betiğini, lisans değişimini, sürüm düşüşünü ve değişen kaynağı gör; incelemeyi PR’a ekle. Satış henüz açılmadı. Bu depo ücretsiz ve MIT lisanslı kalır.

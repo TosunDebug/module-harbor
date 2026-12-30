@@ -114,3 +114,7 @@ An installation owns one directory, `TARGET/modules/MODULE`. Its receipt points 
 - SHA-256 checks for consistency against the selected revision. This prototype assumes operator-controlled local directories. It cannot prove source trust, license validity, protection against hostile concurrent local changes, or resilience to physical storage failure. Binary archives, dependency installation, automatic project integration and automatic merge are outside the prototype.
 
 Run the local core tests with `py -3.12 -B -m unittest -v test_reuse_tool`.
+
+## Paid companion
+
+[Module Review](https://tools.webboss.com.tr/tools/module-review) is a separate paid product. Compare two lock files. See new packages, install scripts, license changes, downgrades and changed sources, and post the review to your pull request. Sales are not open yet. This repository stays free under the MIT license.
